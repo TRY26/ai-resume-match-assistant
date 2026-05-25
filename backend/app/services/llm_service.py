@@ -33,7 +33,7 @@ def generate_resume_feedback(
     {match_score}
     """
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = os.getenv("AIzaSyB_GEhanbVAZUCtLBvJITXXKeyfAvKABHw")
     if not api_key:
         return "Error: GEMINI_API_KEY environment variable is not set. Please configure it in your environment or a .env file."
 
@@ -41,7 +41,7 @@ def generate_resume_feedback(
         # Initialize the GenAI Client with the api_key
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
-            model="gemini-1.5-flash",
+            model="gemini-2.5-flash",
             contents=prompt
         )
         return response.text
