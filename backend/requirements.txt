@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pymupdf
+sentence-transformers
+scikit-learn
+numpy
+pandas
+google-genai
+python-dotenv
