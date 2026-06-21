@@ -33,7 +33,7 @@ def generate_resume_feedback(
     {match_score}
     """
 
-    api_key = os.getenv("AIzaSyB_GEhanbVAZUCtLBvJITXXKeyfAvKABHw")
+    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return "Error: GEMINI_API_KEY environment variable is not set. Please configure it in your environment or a .env file."
 
