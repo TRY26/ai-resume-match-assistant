@@ -174,6 +174,14 @@ import time
 # Resolve backend API URL dynamically from environment (defaults to localhost)
 BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000").rstrip("/")
 
+# Initialize session state for caching previous runs
+if "cached_resume_name" not in st.session_state:
+    st.session_state.cached_resume_name = None
+if "cached_jd" not in st.session_state:
+    st.session_state.cached_jd = ""
+if "cached_result" not in st.session_state:
+    st.session_state.cached_result = None
+
 st.set_page_config(
     page_title="AI Resume Match Assistant",
     page_icon="🤖",
@@ -493,17 +501,33 @@ if analyze_button:
     elif job_description.strip() == "":
         st.error("Please enter a job description.")
     else:
-        with st.spinner("Analyzing Resume..."):
-            files = {"resume": uploaded_file}
-            data = {"job_description": job_description}
-            response = requests.post(
-                f"{BACKEND_API_URL}/analyze-resume/",
-                files=files,
-                data=data
-            )
-            result = response.json()
+        # Check if the inputs match the cached runs
+        is_cached = (
+            st.session_state.cached_resume_name == uploaded_file.name
+            and st.session_state.cached_jd == job_description
+            and st.session_state.cached_result is not None
+        )
 
-        st.success("✅ Analysis Completed!")
+        if is_cached:
+            st.info("ℹ️ Analysis already completed! Showing cached results.")
+            result = st.session_state.cached_result
+        else:
+            with st.spinner("Analyzing Resume..."):
+                files = {"resume": uploaded_file}
+                data = {"job_description": job_description}
+                response = requests.post(
+                    f"{BACKEND_API_URL}/analyze-resume/",
+                    files=files,
+                    data=data
+                )
+                result = response.json()
+                
+                # Cache the inputs and results
+                st.session_state.cached_resume_name = uploaded_file.name
+                st.session_state.cached_jd = job_description
+                st.session_state.cached_result = result
+            st.success("✅ Analysis Completed!")
+
         st.markdown('<div class="fancy-divider"></div>', unsafe_allow_html=True)
 
         # ─── SCORE RING HELPER (conic-gradient, no SVG) ───────────────────────
