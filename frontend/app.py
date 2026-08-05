@@ -171,8 +171,18 @@ import streamlit as st
 import requests
 import time
 
-# Resolve backend API URL dynamically from environment (defaults to localhost)
-BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000").rstrip("/")
+# Set page config first before any other streamlit commands/session state access
+st.set_page_config(
+    page_title="AI Resume Match Assistant",
+    page_icon="🤖",
+    layout="wide"
+)
+
+# Resolve backend API URL dynamically from secrets or environment (defaults to localhost)
+if "BACKEND_API_URL" in st.secrets:
+    BACKEND_API_URL = st.secrets["BACKEND_API_URL"].rstrip("/")
+else:
+    BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 # Initialize session state for caching previous runs
 if "cached_resume_name" not in st.session_state:
@@ -181,12 +191,6 @@ if "cached_jd" not in st.session_state:
     st.session_state["cached_jd"] = ""
 if "cached_result" not in st.session_state:
     st.session_state["cached_result"] = None
-
-st.set_page_config(
-    page_title="AI Resume Match Assistant",
-    page_icon="🤖",
-    layout="wide"
-)
 
 st.markdown("""
 <style>
@@ -515,18 +519,28 @@ if analyze_button:
             with st.spinner("Analyzing Resume..."):
                 files = {"resume": uploaded_file}
                 data = {"job_description": job_description}
-                response = requests.post(
-                    f"{BACKEND_API_URL}/analyze-resume/",
-                    files=files,
-                    data=data
-                )
-                result = response.json()
-                
-                # Cache the inputs and results
-                st.session_state["cached_resume_name"] = uploaded_file.name
-                st.session_state["cached_jd"] = job_description
-                st.session_state["cached_result"] = result
-            st.success("✅ Analysis Completed!")
+                try:
+                    response = requests.post(
+                        f"{BACKEND_API_URL}/analyze-resume/",
+                        files=files,
+                        data=data
+                    )
+                    if response.status_code == 200:
+                        result = response.json()
+                        # Cache the inputs and results
+                        st.session_state["cached_resume_name"] = uploaded_file.name
+                        st.session_state["cached_jd"] = job_description
+                        st.session_state["cached_result"] = result
+                        st.success("✅ Analysis Completed!")
+                    else:
+                        st.error(f"Backend API returned an error ({response.status_code}): {response.text}")
+                        st.stop()
+                except requests.exceptions.ConnectionError:
+                    st.error("Could not connect to the Backend API. Please check that the backend is running.")
+                    st.stop()
+                except Exception as e:
+                    st.error(f"An unexpected error occurred: {str(e)}")
+                    st.stop()
 
         st.markdown('<div class="fancy-divider"></div>', unsafe_allow_html=True)
 
