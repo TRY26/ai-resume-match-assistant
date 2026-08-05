@@ -179,9 +179,12 @@ st.set_page_config(
 )
 
 # Resolve backend API URL dynamically from secrets or environment (defaults to localhost)
-if "BACKEND_API_URL" in st.secrets:
-    BACKEND_API_URL = st.secrets["BACKEND_API_URL"].rstrip("/")
-else:
+try:
+    if "BACKEND_API_URL" in st.secrets:
+        BACKEND_API_URL = st.secrets["BACKEND_API_URL"].rstrip("/")
+    else:
+        BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000").rstrip("/")
+except Exception:
     BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 # Initialize session state for caching previous runs
